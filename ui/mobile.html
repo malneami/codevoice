@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodeVoice AI Mobile Responder</title>
+    <link rel="stylesheet" href="/ui/assets/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Mobile Responder</h1>
+          <p>Confirm roles, medication actions, and bedside voice events</p>
+        </div>
+        <span class="status">Responder</span>
+      </header>
+
+      <section class="grid">
+        <div class="panel">
+          <h2>Role Confirmation</h2>
+          <form id="role-form">
+            <label>Session ID <input name="session_id" placeholder="CB-2026-0001" required /></label>
+            <label>Role <input name="role_name" value="Medication Nurse" required /></label>
+            <label>Actor <input name="actor" value="Nurse A" required /></label>
+            <button type="submit">Confirm Role</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>Medication Safety</h2>
+          <form id="med-form">
+            <label>Session ID <input name="session_id" placeholder="CB-2026-0001" required /></label>
+            <label>Drug <input name="drug" value="adrenaline" required /></label>
+            <label>Weight KG <input name="weight_kg" type="number" step="0.1" value="15" required /></label>
+            <label>Actor <input name="actor" value="Medication Nurse" required /></label>
+            <button type="submit">Calculate + Confirm Given</button>
+          </form>
+          <p id="dose-result" class="muted"></p>
+        </div>
+
+        <div class="panel">
+          <h2>Voice Event</h2>
+          <form id="voice-form">
+            <label>Session ID <input name="session_id" placeholder="CB-2026-0001" required /></label>
+            <label>Actor <input name="actor" value="Recorder" required /></label>
+            <label>Phrase <textarea name="phrase" required>Adrenaline given</textarea></label>
+            <button type="submit">Ingest Phrase</button>
+          </form>
+          <p id="voice-result" class="muted"></p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Realtime Alerts</h2>
+        <div id="events" class="list"></div>
+      </section>
+    </main>
+
+    <script src="/ui/assets/codevoice-ui.js"></script>
+    <script>
+      const codeVoice = window.CodeVoiceUI;
+      let socket;
+
+      function syncSessionInputs(sessionId) {
+        document.querySelectorAll("[name=session_id]").forEach((input) => {
+          input.value = sessionId;
+        });
+        socket?.close();
+        socket = codeVoice.connectEvents("mobile", sessionId, document.getElementById("events"));
+      }
+
+      document.querySelectorAll("[name=session_id]").forEach((input) => {
+        input.addEventListener("change", () => syncSessionInputs(input.value));
+      });
+
+      document.getElementById("role-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const sessionId = form.get("session_id");
+        await codeVoice.api.post(`/sessions/${sessionId}/roles/confirm`, {
+          role_name: form.get("role_name"),
+          actor: form.get("actor"),
+          source: "mobile",
+        });
+        syncSessionInputs(sessionId);
+      });
+
+      document.getElementById("med-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const sessionId = form.get("session_id");
+        const calc = await codeVoice.api.post(`/sessions/${sessionId}/medications/calculate`, {
+          drug: form.get("drug"),
+          weight_kg: Number(form.get("weight_kg")),
+        });
+        await codeVoice.api.post(`/sessions/${sessionId}/medications/confirm-given`, {
+          drug: form.get("drug"),
+          actor: form.get("actor"),
+        });
+        document.getElementById("dose-result").textContent =
+          `${calc.calculation.drug}: ${calc.calculation.dose_mg} mg, ${calc.calculation.volume_ml} mL ${calc.calculation.route}`;
+        syncSessionInputs(sessionId);
+      });
+
+      document.getElementById("voice-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const sessionId = form.get("session_id");
+        const result = await codeVoice.api.post(`/sessions/${sessionId}/voice/ingest`, {
+          phrase: form.get("phrase"),
+          actor: form.get("actor"),
+        });
+        document.getElementById("voice-result").textContent = result.suggestion || "Phrase logged";
+        syncSessionInputs(sessionId);
+      });
+
+      codeVoice.createConversationModal({
+        onSessionId: (newSessionId) => {
+          syncSessionInputs(newSessionId);
+        },
+      });
+    </script>
+  </body>
+</html>

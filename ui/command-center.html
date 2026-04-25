@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodeVoice AI Command Center</title>
+    <link rel="stylesheet" href="/ui/assets/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Command Center</h1>
+          <p>Network-wide code oversight and escalation monitoring</p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <a href="/ui/quality.html">Quality</a>
+          <span class="status">Live</span>
+        </div>
+      </header>
+
+      <section class="grid">
+        <div class="metric">
+          <span class="muted">Active Codes</span>
+          <strong id="active-count">0</strong>
+        </div>
+        <div class="metric">
+          <span class="muted">Missing Roles</span>
+          <strong id="missing-count">0</strong>
+        </div>
+        <div class="metric">
+          <span class="muted">Escalations</span>
+          <strong id="escalation-count">0</strong>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <h2>Activate Pediatric Code Blue</h2>
+          <form id="activate-form">
+            <label>Location <input name="location" value="Resus Room 2" required /></label>
+            <button type="submit">Activate Code</button>
+          </form>
+          <p class="muted" id="last-session"></p>
+        </div>
+
+        <div class="panel">
+          <h2>Active Sessions</h2>
+          <div id="active-sessions" class="list"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Realtime Events</h2>
+          <div id="events" class="list"></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/ui/assets/codevoice-ui.js"></script>
+    <script>
+      const codeVoice = window.CodeVoiceUI;
+
+      async function refreshCommandCenter() {
+        const data = await codeVoice.api.get("/dashboards/command-center");
+        const sessions = data.active_sessions || [];
+        document.getElementById("active-count").textContent = data.active_codes;
+        document.getElementById("missing-count").textContent = sessions.reduce(
+          (total, session) => total + (session.team || []).filter((role) => !role.confirmed).length,
+          0,
+        );
+        document.getElementById("escalation-count").textContent = sessions.reduce(
+          (total, session) => total + (session.escalations || []).length,
+          0,
+        );
+        document.getElementById("active-sessions").innerHTML = sessions
+          .map(
+            (session) =>
+              `<div class="card"><strong>${session.code_id}</strong><span>${session.location}</span><p class="muted">${session.status}</p><a href="/ui/room-screen.html?session_id=${session.code_id}">Open room screen</a></div>`,
+          )
+          .join("");
+      }
+
+      document.getElementById("activate-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const response = await codeVoice.api.post("/sessions/activate", {
+          location: form.get("location"),
+          roles: [
+            { role_name: "Code Leader", primary_assignee: "ED Consultant", backup_assignee: "ED Registrar" },
+            { role_name: "Airway", primary_assignee: "Anesthesia", backup_assignee: "Backup Anesthesia" },
+            { role_name: "Medication Nurse", primary_assignee: "Nurse A", backup_assignee: "Nurse E" },
+            { role_name: "Recorder", primary_assignee: "Nurse B", backup_assignee: "Nurse F" },
+            { role_name: "Compressor 1", primary_assignee: "Nurse C", backup_assignee: "Nurse G" },
+            { role_name: "Compressor 2", primary_assignee: "Nurse D", backup_assignee: "Nurse H" },
+          ],
+        });
+        document.getElementById("last-session").textContent = `Created ${response.session.code_id}`;
+        await refreshCommandCenter();
+      });
+
+      codeVoice.connectEvents("command-center", null, document.getElementById("events"), refreshCommandCenter);
+      codeVoice.createConversationModal({
+        onSessionId: () => refreshCommandCenter(),
+      });
+      refreshCommandCenter();
+    </script>
+  </body>
+</html>

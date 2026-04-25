@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodeVoice AI Quality Dashboard</title>
+    <link rel="stylesheet" href="/ui/assets/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Quality Dashboard</h1>
+          <p>Pilot KPI and documentation compliance overview</p>
+        </div>
+        <a href="/ui/command-center.html">Command Center</a>
+      </header>
+      <section class="grid">
+        <div class="metric"><span class="muted">Total Sessions</span><strong id="total">0</strong></div>
+        <div class="metric"><span class="muted">Response SLA Avg</span><strong id="sla">0%</strong></div>
+        <div class="metric"><span class="muted">Time To First Med Avg</span><strong id="med">-</strong></div>
+        <div class="metric"><span class="muted">Documentation Avg</span><strong id="docs">0%</strong></div>
+      </section>
+    </main>
+    <script src="/ui/assets/codevoice-ui.js"></script>
+    <script>
+      const codeVoice = window.CodeVoiceUI;
+      async function load() {
+        const data = await codeVoice.api.get("/dashboards/quality");
+        document.getElementById("total").textContent = data.kpi.total_sessions;
+        document.getElementById("sla").textContent = `${data.kpi.response_sla_avg}%`;
+        document.getElementById("med").textContent = data.kpi.time_to_first_med_avg ?? "-";
+        document.getElementById("docs").textContent = `${data.kpi.documentation_completeness_avg}%`;
+      }
+      load();
+    </script>
+  </body>
+</html>

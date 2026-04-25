@@ -1,0 +1,295 @@
+:root {
+  color-scheme: dark;
+  --bg: #071013;
+  --panel: #102126;
+  --panel-2: #173139;
+  --text: #eef9f9;
+  --muted: #9fb8bd;
+  --accent: #32d6a0;
+  --danger: #ff5f6d;
+  --warn: #ffd166;
+  --line: #24464f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top left, #173139, var(--bg) 45%);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+.shell {
+  display: grid;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.topbar,
+.panel {
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+}
+
+.brand {
+  display: grid;
+  gap: 4px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 44px);
+  letter-spacing: -0.04em;
+}
+
+.brand p,
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.panel {
+  padding: 20px;
+}
+
+.panel h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+}
+
+.metric {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.metric strong {
+  font-size: 36px;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+input,
+select,
+textarea,
+button {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font: inherit;
+}
+
+input,
+select,
+textarea {
+  background: #071b20;
+  color: var(--text);
+}
+
+button {
+  cursor: pointer;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #042018;
+  font-weight: 800;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--text);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: #0b2b24;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.card strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.timeline {
+  counter-reset: event;
+}
+
+.timeline .card::before {
+  counter-increment: event;
+  content: counter(event);
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #042018;
+  font-weight: 800;
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.conversation-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  width: auto;
+  border-radius: 999px;
+  padding: 12px 16px;
+}
+
+.conversation-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 20px;
+}
+
+.conversation-modal.open {
+  display: flex;
+}
+
+.conversation-dialog {
+  width: min(560px, 100%);
+  max-height: 86vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 14px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.conversation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.conversation-header h3 {
+  margin: 0;
+}
+
+.conversation-status {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+
+.conversation-history {
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  min-height: 220px;
+}
+
+.conversation-msg-user {
+  justify-self: end;
+  max-width: 85%;
+}
+
+.conversation-msg-system {
+  justify-self: start;
+  max-width: 85%;
+}
+
+.conversation-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.conversation-input-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+}
+
+.conversation-mic-active {
+  border-color: var(--warn) !important;
+  color: var(--warn) !important;
+}

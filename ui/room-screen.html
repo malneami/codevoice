@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodeVoice AI Room Screen</title>
+    <link rel="stylesheet" href="/ui/assets/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <h1 id="room-title">Room Screen</h1>
+          <p id="session-meta">Load a session to display live bedside status</p>
+        </div>
+        <span class="status" id="timer">T+0s</span>
+      </header>
+
+      <section class="grid">
+        <div class="panel">
+          <h2>Session</h2>
+          <form id="load-form">
+            <label>Session ID <input name="session_id" placeholder="CB-2026-0001" required /></label>
+            <button type="submit">Load Room</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Role Board</h2>
+          <div id="roles" class="list"></div>
+        </div>
+        <div class="panel">
+          <h2>Live Events</h2>
+          <div id="events" class="list"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Timeline</h2>
+        <div id="timeline" class="list timeline"></div>
+      </section>
+    </main>
+
+    <script src="/ui/assets/codevoice-ui.js"></script>
+    <script>
+      const codeVoice = window.CodeVoiceUI;
+      let sessionId = new URLSearchParams(location.search).get("session_id");
+      let socket;
+      let timerInterval;
+
+      function startTimer(session) {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          const elapsed = Math.max(0, Math.floor(Date.now() / 1000) - Number(session.start_time || 0));
+          document.getElementById("timer").textContent = `T+${elapsed}s`;
+        }, 1000);
+      }
+
+      async function loadSession(id) {
+        const data = await codeVoice.api.get(`/sessions/${id}/snapshot`);
+        const session = data.session;
+        sessionId = session.code_id;
+        document.getElementById("room-title").textContent = `${session.location} | ${session.code_type}`;
+        document.getElementById("session-meta").textContent = `${session.code_id} | ${session.status}`;
+        document.getElementById("roles").innerHTML = codeVoice.roleCards(session);
+        document.getElementById("timeline").innerHTML = codeVoice.timelineCards(session);
+        startTimer(session);
+        socket?.close();
+        socket = codeVoice.connectEvents("room-screen", sessionId, document.getElementById("events"), () => loadSession(sessionId));
+      }
+
+      document.getElementById("load-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        await loadSession(form.get("session_id"));
+      });
+
+      if (sessionId) {
+        document.querySelector("[name=session_id]").value = sessionId;
+        loadSession(sessionId);
+      }
+
+      codeVoice.createConversationModal({
+        onSessionId: (newSessionId) => {
+          document.querySelector("[name=session_id]").value = newSessionId;
+          loadSession(newSessionId);
+        },
+      });
+    </script>
+  </body>
+</html>
